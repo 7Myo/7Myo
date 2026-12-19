@@ -149,7 +149,7 @@ def arrow(x, y, b, f):
 
 s = (
     m(36, 38, f"(00) {name.upper()} / @{login.upper()}", W, 16)
-    + box(870, 26, 10, 10, C, 5)
+    + f'<circle class="status" cx="875" cy="31" r="5" fill="{C}"/>'
     + m(1044, 38, "PORTFOLIO WEB", W, 15, "end")
 )
 for j in range(19):
@@ -174,42 +174,78 @@ s += (
     '<defs><pattern id="led" width="1" height="4" patternUnits="userSpaceOnUse">'
     + box(0, 0, 1, 4, C)
     + box(0, 0, 1, 1, "#29afb8")
-    + '</pattern><filter id="light" x="-25%" y="-50%" width="150%" height="200%"><feGaussianBlur stdDeviation="7"/></filter></defs>'
+    + "</pattern></defs>"
 )
+
+
+# Keep the LEDs on screen throughout the transition. Each one travels
+# from a letter through a travelling wave to a letter or circuit trace.
+def glyph_pixels(glyphs):
+    start = 540 - 72 * len(glyphs) + 24
+    return [
+        (start + 24 * (6 * k + i), 112 + 24 * j)
+        for k, rows in enumerate(glyphs)
+        for j, row in enumerate(rows)
+        for i in range(5)
+        if row & (16 >> i)
+    ]
+
+
+origin = glyph_pixels(font)
+target = [(x, y, 1) for x, y in glyph_pixels([font[1], [14, 17, 17, 31, 17, 17, 17]])]
+traces = ""
+for side in [-1, 1]:
+    for level in [-1, 0, 1]:
+        count = 9 if level else 13
+        points = []
+        for i in range(count):
+            x = 540 + side * (174 + 24 * i)
+            y = 184 + level * (36 + 24 * min(2, max(0, i - 2)))
+            points.append(f"{x},{y}")
+            target.append((x, y, 0.78 if i == count - 1 else 0.36))
+        traces += f'<polyline points="{" ".join(points)}"/>'
+        traces += f'<circle cx="{x}" cy="{y}" r="15"/>'
+target.append((540, 184, 0))
+assert len(origin) == len(target)
 s += """<style>
-#ia {opacity:0}
+.traces {opacity:0}
 @media (prefers-reduced-motion:no-preference) {
-  @keyframes switchWord {
-    0%,40%,100% {opacity:1;transform:translateY(0)}
-    47% {opacity:0;transform:translateY(-46px)}
-    48%,93% {opacity:0;transform:translateY(46px)}
+  @keyframes route {
+    0%,32%,100% {transform:translate(0,0) scale(1)}
+    41% {transform:translate(var(--u),var(--v)) scale(.48)}
+    50%,82% {transform:translate(var(--x),var(--y)) scale(var(--size))}
+    91% {transform:translate(var(--u),var(--w)) scale(.48)}
   }
-  #github,#ia {animation:switchWord 6s ease-in-out infinite}
-  #ia {animation-delay:-3s}
+  @keyframes connect {
+    0%,49%,90%,100% {opacity:0}
+    57%,82% {opacity:.78}
+  }
+  @keyframes breathe {0%,100% {opacity:.36} 50% {opacity:.7}}
+  .pixel {transform-box:fill-box;transform-origin:center;
+          animation:route 6s cubic-bezier(.45,0,.4,1) var(--delay) infinite}
+  .traces {animation:connect 6s ease -0.5s infinite}
+  .status {animation:breathe 1.5s ease-in-out infinite}
 }
 </style>"""
-for word, glyphs in [("github", font), ("ia", [font[1], [14, 17, 17, 31, 17, 17, 17]])]:
-    start = 540 - 72 * len(glyphs) + 14
-    s += f'<g id="{word}"><g id="{word}-pixels">'
-    for k, rows in enumerate(glyphs):
-        for j, row in enumerate(rows):
-            for i in range(5):
-                if row & (16 >> i):
-                    s += box(
-                        start + 24 * (6 * k + i), 102 + 24 * j, 20, 20, "url(#led)"
-                    )
-    if word == "ia":
-        for mirror in ("", "translate(1080 0) scale(-1 1)"):
-            s += f'<g transform="{mirror}" fill="none" stroke="{C}" stroke-width="4">'
-            for y, dy, x in [(138, -50, 125), (184, 0, 80), (230, 50, 125)]:
-                s += f'<path d="M365 {y}h-60l-50 {dy}H{x}"/><circle cx="{x}" cy="{y + dy}" r="8"/>'
-            s += "</g>"
-    s += (
-        f'</g><use xlink:href="#{word}-pixels" opacity=".48" filter="url(#light)"/></g>'
+s += f'<g class="traces" fill="none" stroke="{C}" stroke-width="2">{traces}</g>'
+s += '<defs><filter id="halo" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="6" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'
+s += '<g filter="url(#halo)" fill="url(#led)">'
+# Preserve horizontal order, so the two sides fold into matching traces.
+for index, ((x, y), (tx, ty, size)) in enumerate(zip(sorted(origin), sorted(target))):
+    phase = index / (len(origin) - 1)
+    wave = 48 * math.sin(phase * math.tau * 2)
+    u = 104 + 872 * phase - x
+    v = 184 + wave - y
+    w = 184 - wave - y
+    style = (
+        f"--x:{tx - x}px;--y:{ty - y}px;--size:{size};"
+        f"--u:{u:.1f}px;--v:{v:.1f}px;--w:{w:.1f}px;"
+        f"--delay:{abs(phase - 0.5) * 0.62 - 0.5:.3f}s"
     )
+    s += f'<rect class="pixel" style="{style}" x="{x - 10}" y="{y - 10}" width="20" height="20" rx="1"/>'
+s += "</g>"
 s += (
-    ""
-    + t(540, 390, short(headline, 50), 37, W, 700, False, "middle").replace(
+    t(540, 390, short(headline, 50), 37, W, 700, False, "middle").replace(
         "<text", '<text letter-spacing="-1.7"'
     )
     + box(0, 435, 1080, 55, C)
