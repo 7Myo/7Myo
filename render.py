@@ -152,16 +152,33 @@ s = (
     + f'<circle class="status" cx="875" cy="31" r="5" fill="{C}"/>'
     + m(1044, 38, "PORTFOLIO WEB", W, 15, "end")
 )
-for j in range(19):
-    for i in range(78):
-        r = round(
-            1.7
-            + 1.4 * math.cos(i * 0.32 + j * 0.29)
-            + 0.85 * math.sin(j * 0.51 - i * 0.18),
-            1,
+# Two ripples per six-second loop. Animate whole columns, not individual dots.
+s += """<style>
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes ripple {
+    0%,100% {transform:translateY(0);opacity:.11}
+    30% {transform:translateY(6px);opacity:.18}
+    55% {transform:translateY(-7px);opacity:.43}
+    72% {transform:translateY(-3px);opacity:.21}
+  }
+  .column {animation:ripple 3s ease-in-out var(--lag) infinite}
+}
+</style>"""
+s += f'<g fill="{C}">'
+for i in range(78):
+    lag = abs(i - 38.5) * 0.052 - 2.58
+    dots = []
+    for j in range(19):
+        r = (
+            1.8
+            + 1.35 * math.cos(i * 0.32 + j * 0.29)
+            + 0.85 * math.sin(j * 0.51 - i * 0.18)
         )
-        if r > 0:
-            s += box(20 + i * 13.5 - r, 62 + j * 14 - r, 2 * r, 2 * r, "#0d2b30")
+        if r > 0.35:
+            x, y = 20 + i * 13.5 - r, 62 + j * 14 - r
+            dots.append(f"M{x:.1f} {y:.1f}h{2 * r:.1f}v{2 * r:.1f}h{-2 * r:.1f}Z")
+    s += f'<path class="column" opacity=".17" style="--lag:{lag:.3f}s" d="{"".join(dots)}"/>'
+s += "</g>"
 font = [
     [15, 16, 16, 23, 17, 17, 15],
     [31, 4, 4, 4, 4, 4, 31],
