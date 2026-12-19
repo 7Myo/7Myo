@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 530 105" width="530" height="105">
+<defs><clipPath id="frame"><rect width="530" height="105" rx="24"/></clipPath><radialGradient id="glow"><stop stop-color="#14666e"/><stop offset="1" stop-color="#050709"/></radialGradient></defs>
+<g clip-path="url(#frame)"><rect width="100%" height="100%" fill="#050709"/><text x="32" y="64" text-anchor="start" font-family="Arial,sans-serif" font-size="31" font-weight="700" fill="#f8fafc">Mes dépôts GitHub</text><path transform="translate(477 44)" d="M0 16L16 0M1 0H16V15" fill="none" stroke="#52e8ed" stroke-width="3"/></g></svg>
