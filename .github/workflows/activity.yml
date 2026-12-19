@@ -1,7 +1,7 @@
-name: Activité GitHub
+name: Profil Myo
 on:
   schedule:
-    - cron: '21 5 * * *'
+    - cron: '21 */6 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,12 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 activity.py
+      - run: python3 render.py
       - run: |
-          git add assets/{calendar,contributions,days,streak}.svg
+          git add assets README.md
           if ! git diff --cached --quiet; then
             git config user.name 'github-actions[bot]'
             git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m "Actualiser les contributions GitHub"
+            git commit -m "Actualiser le profil depuis le portfolio et GitHub"
             git push
           fi
