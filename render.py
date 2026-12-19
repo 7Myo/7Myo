@@ -6,15 +6,19 @@ from html import unescape, escape
 from pathlib import Path
 from base64 import b64encode
 from datetime import date
+import os
 import math, json, re, textwrap, time
 from urllib.error import HTTPError
 
 
 def get(url):
+    headers = {"User-Agent": "Myo-profile"}
+    if url.startswith("https://api.github.com/") and os.getenv("GH_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GH_TOKEN"]
     for attempt in range(3):
         try:
             with urlopen(
-                Request(url, headers={"User-Agent": "Myo-profile"}), timeout=30
+                Request(url, headers=headers), timeout=30
             ) as f:
                 return f.read()
         except OSError as err:
