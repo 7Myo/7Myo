@@ -17,9 +17,7 @@ def get(url):
         headers["Authorization"] = "Bearer " + os.environ["GH_TOKEN"]
     for attempt in range(3):
         try:
-            with urlopen(
-                Request(url, headers=headers), timeout=30
-            ) as f:
+            with urlopen(Request(url, headers=headers), timeout=30) as f:
                 return f.read()
         except OSError as err:
             if attempt == 2 or isinstance(err, HTTPError) and err.code == 404:
@@ -84,17 +82,7 @@ if not order or len(order) != len(langs) or len(order) != len(tools):
 projects = [
     repos[n] for n in dict.fromkeys(order + list(repos)) if n in repos and n != login
 ]
-hero = next(
-    r
-    for r in projects
-    if f"raw.githubusercontent.com/{login}/{r['name']}/" in page
-    and re.search(
-        r'<img [^>]*src="https://raw.githubusercontent.com/'
-        + re.escape(login + "/" + r["name"])
-        + r'/[^"]+\.png"',
-        page,
-    )
-)
+hero = repos["My-Mirror"]
 projects.remove(hero)
 projects.insert(0, hero)
 featured = hero["name"]
@@ -104,10 +92,7 @@ shot = match(
     + r'/[^"]+\.png)"',
     page,
 )
-try:
-    png = get(urljoin(shot, "dark-details.png"))
-except OSError:
-    png = get(shot)
+png = get(shot)
 if not png.startswith(b"\x89PNG") or len(png) > 3000000:
     raise ValueError("Invalid screenshot")
 data = b64encode(png).decode()
@@ -189,15 +174,41 @@ s += (
     '<defs><pattern id="led" width="1" height="4" patternUnits="userSpaceOnUse">'
     + box(0, 0, 1, 4, C)
     + box(0, 0, 1, 1, "#29afb8")
-    + '</pattern><filter id="light" x="-25%" y="-50%" width="150%" height="200%"><feGaussianBlur stdDeviation="7"/></filter></defs><g id="letters">'
+    + '</pattern><filter id="light" x="-25%" y="-50%" width="150%" height="200%"><feGaussianBlur stdDeviation="7"/></filter></defs>'
 )
-for k, rows in enumerate(font):
-    for j, row in enumerate(rows):
-        for i in range(5):
-            if row & (16 >> i):
-                s += box(122 + 24 * (6 * k + i), 102 + 24 * j, 20, 20, "url(#led)")
+s += """<style>
+#ia {opacity:0}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes switchWord {
+    0%,40%,100% {opacity:1;transform:translateY(0)}
+    47% {opacity:0;transform:translateY(-46px)}
+    48%,93% {opacity:0;transform:translateY(46px)}
+  }
+  #github,#ia {animation:switchWord 6s ease-in-out infinite}
+  #ia {animation-delay:-3s}
+}
+</style>"""
+for word, glyphs in [("github", font), ("ia", [font[1], [14, 17, 17, 31, 17, 17, 17]])]:
+    start = 540 - 72 * len(glyphs) + 14
+    s += f'<g id="{word}"><g id="{word}-pixels">'
+    for k, rows in enumerate(glyphs):
+        for j, row in enumerate(rows):
+            for i in range(5):
+                if row & (16 >> i):
+                    s += box(
+                        start + 24 * (6 * k + i), 102 + 24 * j, 20, 20, "url(#led)"
+                    )
+    if word == "ia":
+        for mirror in ("", "translate(1080 0) scale(-1 1)"):
+            s += f'<g transform="{mirror}" fill="none" stroke="{C}" stroke-width="4">'
+            for y, dy, x in [(138, -50, 125), (184, 0, 80), (230, 50, 125)]:
+                s += f'<path d="M365 {y}h-60l-50 {dy}H{x}"/><circle cx="{x}" cy="{y + dy}" r="8"/>'
+            s += "</g>"
+    s += (
+        f'</g><use xlink:href="#{word}-pixels" opacity=".48" filter="url(#light)"/></g>'
+    )
 s += (
-    '</g><use xlink:href="#letters" opacity=".48" filter="url(#light)"/>'
+    ""
     + t(540, 390, short(headline, 50), 37, W, 700, False, "middle").replace(
         "<text", '<text letter-spacing="-1.7"'
     )
@@ -226,7 +237,7 @@ s = (
 for i, l in enumerate(textwrap.wrap(bio, 37, max_lines=4, placeholder="…")):
     s += t(30, 236 + 30 * i, l, 22, K)
 save("about", 530, 357, W, s)
-s = f'<defs><clipPath id="shot">{box(24, 24, 482, 187, K, 14)}</clipPath><linearGradient id="fade" x2="0" y2="1"><stop offset=".6" stop-color="{K}" stop-opacity="0"/><stop offset="1" stop-color="{K}"/></linearGradient></defs><g clip-path="url(#shot)"><image x="24" y="24" width="482" height="375" xlink:href="data:image/png;base64,{data}"/>{box(24, 24, 482, 187, "url(#fade)")}</g>'
+s = f'<defs><clipPath id="shot">{box(24, 24, 482, 187, K, 14)}</clipPath><linearGradient id="fade" x2="0" y2="1"><stop offset=".6" stop-color="{K}" stop-opacity="0"/><stop offset="1" stop-color="{K}"/></linearGradient></defs><g clip-path="url(#shot)"><image x="24" y="24" width="482" height="187" preserveAspectRatio="xMidYMin slice" xlink:href="data:image/png;base64,{data}"/>{box(24, 24, 482, 187, "url(#fade)")}</g>'
 s += (
     box(40, 38, 151, 32, C, 16)
     + m(115, 59, "PROJET PHARE", K, 13, "middle")
@@ -240,17 +251,17 @@ for i, l in enumerate(textwrap.wrap(desc, 47, max_lines=2, placeholder="…")):
 save("featured", 530, 357, K, s)
 icons = [None] * 3
 icons[0] = [
+    "  #####          ",
+    " #     #         ",
+    " #      ######## ",
+    " #              #",
+    " ################",
+    " #              #",
+    " #     #####    #",
+    " #      ###     #",
+    " #       #      #",
+    " #              #",
     "  ############## ",
-    " #              #",
-    " #              #",
-    " #              #",
-    " #              #",
-    " #    #####     #",
-    " #    #   #     #",
-    "  ### #   # #### ",
-    "      #   #      ",
-    "      #   #      ",
-    "      #####      ",
 ]
 icons[1] = [
     " ############### ",
@@ -282,13 +293,7 @@ cards = [
 ]
 cards.extend(
     [
-        ("Portfolio", f"{len(order)} PROJETS", domain, site),
-        (
-            login,
-            metrics(repos[login]),
-            repos[login]["language"] or "README",
-            git + "/" + login,
-        ),
+        ("Portfolio", f"{len([n for n in order if n != login])} PROJETS", domain, site),
         ("GitHub", f"{user['public_repos']} DÉPÔTS", login, git),
     ]
 )
@@ -296,7 +301,16 @@ cards = cards[:3]
 for i, (titletext, desc, tech, url) in enumerate(cards):
     b, f, accent = [(K, W, C), (W, K, K), (C, K, K)][i]
     n = "card" + str(i)
-    s = m(25, 44, "0" + str(i + 2), f) + arrow(306, 39, accent, b)
+    s = (
+        """<style>
+    @media (prefers-reduced-motion:no-preference) {
+      @keyframes floatIcon {0%,100% {transform:translateY(0)} 50% {transform:translateY(-6px)}}
+      .icon {animation:floatIcon 4s ease-in-out infinite}
+    }</style>"""
+        + m(25, 44, "0" + str(i + 2), f)
+        + arrow(306, 39, accent, b)
+    )
+    s += f'<g class="icon" style="animation-delay:-{i}s">'
     for j in range(12):
         for x in range(17):
             X, Y = 53 + x * 15, 69 + j * 15
@@ -306,7 +320,8 @@ for i, (titletext, desc, tech, url) in enumerate(cards):
                 else box(X + 5, Y + 5, 3, 3, ["#24343b", "#c3d5da", "#35c3ce"][i], 1.5)
             )
     s += (
-        title(24, 274, titletext, min(39, 480 // len(titletext)), f)
+        "</g>"
+        + title(24, 274, titletext, min(39, 480 // len(titletext)), f)
         + m(25, 309, desc, f, 15)
         + m(25, 332, tech, f, 13)
     )
@@ -401,7 +416,7 @@ def img(n, w, alt, url=""):
 
 
 rows = [
-    [img("myo", 100, headline, site)],
+    [img("myo", 100, "GitHub / IA · " + headline, site)],
     [
         img("about", 49, bio, site + "a-propos"),
         img("featured", 49, featured, hero["html_url"]),
