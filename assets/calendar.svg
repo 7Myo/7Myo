@@ -365,5 +365,5 @@
 <rect x="1028" y="74" width="15" height="15" rx="3" fill="#0d2022"/>
 <rect x="1028" y="93" width="15" height="15" rx="3" fill="#0d2022"/>
 <rect x="1028" y="112" width="15" height="15" rx="3" fill="#0d2022"/>
-<rect x="1028" y="131" width="15" height="15" rx="3" fill="#0d2022"/>
+<rect x="1028" y="131" width="15" height="15" rx="3" fill="#1e4f52"/>
 <text x="40" y="232" text-anchor="start" font-family="Courier New,monospace" font-size="13" font-weight="700" fill="#f8fafc">MOINS</text><text x="205" y="232" text-anchor="start" font-family="Courier New,monospace" font-size="13" font-weight="700" fill="#f8fafc">PLUS</text><rect x="100" y="219" width="15" height="15" rx="3" fill="#0d2022"/><rect x="119" y="219" width="15" height="15" rx="3" fill="#1e4f52"/><rect x="138" y="219" width="15" height="15" rx="3" fill="#2f8386"/><rect x="157" y="219" width="15" height="15" rx="3" fill="#43bbbf"/><rect x="176" y="219" width="15" height="15" rx="3" fill="#52e8ed"/></g></svg>
